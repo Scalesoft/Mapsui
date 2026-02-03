@@ -513,9 +513,9 @@ public class ShapeFile : IProvider, IDisposable, IProviderExtended
 
     private void InitializeShape(string filename, bool fileBasedIndex)
     {
-        if (_resourceProvider.ResourceExists())
+        if (!_resourceProvider.ResourceExists())
         {
-            throw new ArgumentException($"Could not resource valid resource for shape initialization");
+            throw new ArgumentException($"Could not find valid resource for shape initialization");
         }
 
         LoadSpatialIndex(fileBasedIndex); //Load spatial index			
