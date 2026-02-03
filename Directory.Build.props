@@ -1,6 +1,7 @@
 ﻿<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
   <PropertyGroup>
+    <Version>5.0.2.1</Version>
     <NeutralLanguage>en-US</NeutralLanguage>
     <Copyright>Copyright © Mapsui Developers 2018-$([System.DateTime]::Now.ToString(yyyy))</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -22,6 +23,7 @@
 	  <NoWarn>$(NoWarn),1573,1591,1712</NoWarn>
     <MauiVersion>9.0.50</MauiVersion>
     <Maui8Version>8.0.100</Maui8Version>
+    <PackageId>Scalesoft.$(MSBuildProjectName)</PackageId>
   </PropertyGroup>
 
 	<!--Package Icon Include -->
