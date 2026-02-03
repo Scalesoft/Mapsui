@@ -6,6 +6,7 @@ Changes in this fork include:
  * Extraction of `SKElement` from SkaiaSharp.Views.WPF into Mapsui.UI.Wpf to prevent NU1701 warning when building with .net10-windows
  * Change in package name to Scalesoft.Mapsui
 
+
 ### Build for Scalesoft desktop Application
 
 to build the required packages for Scalesoft desktop application do:
@@ -16,6 +17,11 @@ to build the required packages for Scalesoft desktop application do:
 ```
 dotnet pack .\Mapsui.Wpf.slnf -c Release
 ```
+
+#### Versioning
+
+This fork is released in branches with pattern `release/v'MapsuiVerion'.'ScalesoftVersion'` 
+
 ## Mapsui (pronounced map-su-wii)
 Mapsui is a map component for apps built with: MAUI, Avalonia, [Uno Platform](https://github.com/unoplatform/uno), Blazor, WPF, WinUI, Windows Forms, Eto, .NET Android and .NET iOS. 
 
