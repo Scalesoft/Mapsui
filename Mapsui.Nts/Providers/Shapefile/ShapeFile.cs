@@ -169,8 +169,9 @@ public class ShapeFile : IProvider, IDisposable, IProviderExtended
     private BinaryReader? _brShapeFile;
     private BinaryReader? _brShapeIndex;
     private readonly DbaseReader? _dbaseFile;
-    private FileStream? _fsShapeFile;
-    private FileStream? _fsShapeIndex;
+    private readonly IResourceProvider _resourceProvider;
+    private Stream? _fsShapeFile;
+    private Stream? _fsShapeIndex;
     private readonly object _syncRoot = new();
 
     /// <summary>
@@ -195,15 +196,15 @@ public class ShapeFile : IProvider, IDisposable, IProviderExtended
     /// <param name="calculateBoundingBoxes">if true the Bounding Box of Features is calculated instead of being read solves problems in Zooming when the written Bounding Boxes are not correct.</param>
     public ShapeFile(string filename, bool fileBasedIndex = false, bool readPrjFile = false, IProjectionCrs? projectionCrs = null, bool calculateBoundingBoxes = false)
     {
-        _filename = filename;
-        _fileBasedIndex = fileBasedIndex && File.Exists(Path.ChangeExtension(filename, ".shx"));
+        _resourceProvider = new FileResourceProvider(filename);
+        _filename = _resourceProvider.GetMainResourceName();
+        _fileBasedIndex = fileBasedIndex && _resourceProvider.ResourceExists(DataType.Index);
         _projectionCrs = projectionCrs ?? ProjectionDefaults.Projection as IProjectionCrs;
         _calculateBoundingBoxes = calculateBoundingBoxes;
 
         //Initialize DBF
-        var dbfFile = Path.ChangeExtension(filename, ".dbf");
-        if (File.Exists(dbfFile))
-            _dbaseFile = new DbaseReader(dbfFile, Id);
+        if (_resourceProvider.ResourceExists(DataType.DB))
+            _dbaseFile = new DbaseReader(_resourceProvider);
         //Parse shape header
         ParseHeader();
         //Read projection file
@@ -211,6 +212,20 @@ public class ShapeFile : IProvider, IDisposable, IProviderExtended
         {
             ParseProjection();
         }
+    }
+    public ShapeFile(IResourceProvider resourceProvider)
+    {
+        _resourceProvider = resourceProvider;
+        _filename = _resourceProvider.GetMainResourceName();
+        _fileBasedIndex = false;
+
+        //Initialize DBF
+        if (_resourceProvider.ResourceExists(DataType.DB))
+            _dbaseFile = new DbaseReader(_resourceProvider);
+        //Parse shape header
+        ParseHeader();
+        //Read projection file
+        ParseProjection();
     }
 
     public int Id { get; } = BaseLayer.NextId();
@@ -322,11 +337,11 @@ public class ShapeFile : IProvider, IDisposable, IProviderExtended
         if (!_isOpen)
         {
             _fsShapeIndex?.Dispose();
-            _fsShapeIndex = new FileStream(_filename.Remove(_filename.Length - 4, 4) + ".shx", FileMode.Open, FileAccess.Read);
+            _fsShapeIndex = _resourceProvider.OpenStream(DataType.Index);
             _brShapeIndex?.Dispose();
             _brShapeIndex = new BinaryReader(_fsShapeIndex, Encoding.Unicode);
             _fsShapeFile?.Dispose();
-            _fsShapeFile = new FileStream(_filename, FileMode.Open, FileAccess.Read);
+            _fsShapeFile = _resourceProvider.OpenStream(DataType.Shape);
             _brShapeFile?.Dispose();
             _brShapeFile = new BinaryReader(_fsShapeFile);
             InitializeShape(_filename, _fileBasedIndex);
@@ -498,10 +513,10 @@ public class ShapeFile : IProvider, IDisposable, IProviderExtended
 
     private void InitializeShape(string filename, bool fileBasedIndex)
     {
-        if (!File.Exists(filename))
-            throw new FileNotFoundException($"Could not find file \"{filename}\"");
-        if (!filename.ToLower().EndsWith(".shp"))
-            throw new Exception("Invalid shapefile filename: " + filename);
+        if (_resourceProvider.ResourceExists())
+        {
+            throw new ArgumentException($"Could not resource valid resource for shape initialization");
+        }
 
         LoadSpatialIndex(fileBasedIndex); //Load spatial index			
     }
@@ -512,8 +527,7 @@ public class ShapeFile : IProvider, IDisposable, IProviderExtended
     private void ParseHeader()
     {
         _fsShapeIndex?.Dispose();
-        _fsShapeIndex = new FileStream(Path.ChangeExtension(_filename, ".shx"), FileMode.Open,
-                                      FileAccess.Read);
+        _fsShapeIndex = _resourceProvider.OpenStream(DataType.Index);
         _brShapeIndex?.Dispose();
         _brShapeIndex = new BinaryReader(_fsShapeIndex, Encoding.Unicode);
 
@@ -546,22 +560,23 @@ public class ShapeFile : IProvider, IDisposable, IProviderExtended
     /// </summary>
     private void ParseProjection()
     {
-        var projFile = Path.ChangeExtension(Filename, ".prj");
-        if (File.Exists(projFile))
+        if (_resourceProvider.ResourceExists(DataType.Projection))
             try
             {
                 //Read Projection
-                var esriString = File.ReadAllText(projFile);
-                if (_projectionCrs != null)
+                using (var reader = new StreamReader(_resourceProvider.OpenStream(DataType.Projection), Encoding.UTF8))
                 {
-                    CRS = _projectionCrs.CrsFromEsri(esriString);
+                    var esriString = reader.ReadToEnd();
+                    if (_projectionCrs != null)
+                    {
+                        CRS = _projectionCrs.CrsFromEsri(esriString);
+                    }
                 }
 
             }
             catch (Exception ex)
             {
-                Logger.Log(LogLevel.Warning, "Coordinate system file '" + projFile +
-                                             "' found, but could not be parsed. WKT parser returned:" + ex.Message, ex);
+                Logger.Log(LogLevel.Warning, "Coordinate system file resource found, but could not be parsed. WKT parser returned:" + ex.Message, ex);
                 throw;
             }
     }

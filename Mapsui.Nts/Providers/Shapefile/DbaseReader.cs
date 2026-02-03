@@ -34,17 +34,15 @@ internal sealed class DbaseReader : IDisposable
     private int _numberOfRecords;
     private short _headerLength;
     private short _recordLength;
-    private readonly string _filename;
+    private readonly IResourceProvider _resourceProvider;
     private DbaseField[]? _dbaseColumns;
-    private FileStream? _fs;
+    private Stream? _stream;
     private BinaryReader? _br;
     private bool _headerIsParsed;
 
-    public DbaseReader(string filename, int? id = null)
+    public DbaseReader(IResourceProvider resourceProvider, int? id = null)
     {
-        if (!File.Exists(filename))
-            throw new FileNotFoundException($"Could not find file \"{filename}\"");
-        _filename = filename;
+        _resourceProvider = resourceProvider;
         _headerIsParsed = false;
         _id = id ?? BaseLayer.NextId();
     }
@@ -59,10 +57,10 @@ internal sealed class DbaseReader : IDisposable
 
     public void Open()
     {
-        _fs?.Dispose();
-        _fs = new FileStream(_filename, FileMode.Open, FileAccess.Read);
+        _stream?.Dispose();
+        _stream = _resourceProvider.OpenStream(DataType.DB);
         _br?.Dispose();
-        _br = new BinaryReader(_fs);
+        _br = new BinaryReader(_stream);
         _isOpen = true;
         if (!_headerIsParsed) ParseDbfHeader(); // Don't read the header if it's already parsed
     }
@@ -70,7 +68,7 @@ internal sealed class DbaseReader : IDisposable
     public void Close()
     {
         _br?.Close();
-        _fs?.Close();
+        _stream?.Close();
         _isOpen = false;
     }
 
@@ -80,8 +78,9 @@ internal sealed class DbaseReader : IDisposable
             Close();
         _br?.Dispose();
         _br = null;
-        _fs?.Dispose();
-        _fs = null;
+        _stream?.Dispose();
+        _stream = null;
+
     }
 
     /// <summary>
@@ -113,9 +112,9 @@ internal sealed class DbaseReader : IDisposable
         _numberOfRecords = _br.ReadInt32(); // read number of records.
         _headerLength = _br.ReadInt16(); // read length of header structure.
         _recordLength = _br.ReadInt16(); // read length of a record
-        _fs!.Seek(29, SeekOrigin.Begin); //Seek to encoding flag
+        _stream!.Seek(29, SeekOrigin.Begin); //Seek to encoding flag
         _fileEncoding = GetDbaseLanguageDriver(_br.ReadByte()); //Read and parse Language driver
-        _fs.Seek(32, SeekOrigin.Begin); //Move past the reserved bytes
+        _stream.Seek(32, SeekOrigin.Begin); //Move past the reserved bytes
 
         var numberOfColumns = (_headerLength - 31) / 32; // calculate the number of DataColumns in the header
         _dbaseColumns = new DbaseField[numberOfColumns];
@@ -151,7 +150,7 @@ internal sealed class DbaseReader : IDisposable
                     _dbaseColumns[i].DataType = typeof(int);
                 else
                     _dbaseColumns[i].DataType = typeof(long);
-            _fs.Seek(_fs.Position + 14, 0);
+            _stream.Seek(_stream.Position + 14, 0);
         }
         _headerIsParsed = true;
     }
@@ -306,7 +305,7 @@ internal sealed class DbaseReader : IDisposable
     public DataTable GetSchemaTable()
     {
         var tab = new DataTable();
-        // all of common, non "base-table" fields implemented
+        // all common, non "base-table" fields implemented
 #pragma warning disable IDISP004 // Don't ignore created IDisposable. Justification: The DataTable is returned to the caller.
         tab.Columns.Add("ColumnName", typeof(string));
         tab.Columns.Add("ColumnSize", typeof(int));
@@ -364,7 +363,7 @@ internal sealed class DbaseReader : IDisposable
         if (colid >= _dbaseColumns!.Length || colid < 0)
             throw new ArgumentException("Column index out of range");
 
-        _fs!.Seek(_headerLength + oid * _recordLength, 0);
+        _stream!.Seek(_headerLength + oid * _recordLength, 0);
         for (var i = 0; i < colid; i++)
             _br!.BaseStream.Seek(_dbaseColumns[i].Length, SeekOrigin.Current);
 
@@ -396,7 +395,7 @@ internal sealed class DbaseReader : IDisposable
     {
         if (oid >= _numberOfRecords)
             throw new ArgumentException("Invalid DataRow requested at index " + oid.ToString(CultureInfo.InvariantCulture));
-        _fs!.Seek(_headerLength + oid * _recordLength, 0);
+        _stream!.Seek(_headerLength + oid * _recordLength, 0);
 
         var dr = new GeometryFeature(FeatureId.CreateId(_id, oid));
 
