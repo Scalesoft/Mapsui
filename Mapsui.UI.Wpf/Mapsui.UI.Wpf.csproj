@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFrameworks>net8.0-windows;net9.0-windows</TargetFrameworks>
     <UseWpf>true</UseWpf>
-    <PackageId>Mapsui.Wpf</PackageId>
+    <PackageId>Scalesoft.Mapsui.Wpf</PackageId>
     <Description>WPF map components based on the Mapsui library</Description>
     <PackageTags>$(PackageTags) WPF</PackageTags>
 		<IsPackable>true</IsPackable>
@@ -13,7 +13,7 @@
   <ItemGroup>
     <PackageReference Include="BruTile" />
     <PackageReference Include="SkiaSharp" />
-    <PackageReference Include="SkiaSharp.Views.WPF" />
+    <PackageReference Include="SkiaSharp.Views.Desktop.Common" />
   </ItemGroup>
 
   <ItemGroup>

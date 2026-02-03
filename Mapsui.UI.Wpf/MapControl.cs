@@ -3,7 +3,7 @@ using Mapsui.Manipulations;
 using Mapsui.UI.Wpf.Extensions;
 using Mapsui.Utilities;
 using SkiaSharp.Views.Desktop;
-using SkiaSharp.Views.WPF;
+
 using System;
 using System.Diagnostics;
 using System.Windows;
