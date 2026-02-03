@@ -1,3 +1,21 @@
+## Scalesoft Mapsui (Fork of Mapsui)
+This si Scalesoft modification of Mapsui. 
+
+Changes in this fork include:
+ * Introduction of IResourceProvider for ShaperFile to enable loading of resources from Embeded package resources.
+ * Extraction of `SKElement` from SkaiaSharp.Views.WPF into Mapsui.UI.Wpf to prevent NU1701 warning when building with .net10-windows
+ * Change in package name to Scalesoft.Mapsui
+
+### Build for Scalesoft desktop Application
+
+to build the required packages for Scalesoft desktop application do:
+
+ 1) Bump version in `Directory.Build.props` - <Version>"new version"</Version>
+ 2) Run dotnet pack
+
+```
+dotnet pack .\Mapsui.Wpf.slnf -c Release
+```
 ## Mapsui (pronounced map-su-wii)
 Mapsui is a map component for apps built with: MAUI, Avalonia, [Uno Platform](https://github.com/unoplatform/uno), Blazor, WPF, WinUI, Windows Forms, Eto, .NET Android and .NET iOS. 
 
